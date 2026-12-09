@@ -1,6 +1,6 @@
 // dist/index.html（GitHub Pages などで単体で開くページ）と dist/artifact.html（共有用の断片）を作る
 import { build } from 'esbuild';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 const out = await build({ entryPoints: ['src/main.ts'], bundle: true, minify: true, format: 'iife', target: 'es2020', write: false });
 const js = out.outputFiles[0].text.replace(/<\/script/g, '<\\/script');
@@ -14,6 +14,20 @@ const page = head + body;
 
 mkdirSync('dist', { recursive: true });
 writeFileSync('dist/artifact.html', page);
+// リンクを貼ったときのサムネ（OGP）。SNS は絶対 URL しか読まないので公開先の URL で書く
+const site = 'https://s70rm3892.github.io/Chemyth/';
+copyFileSync('assets/thumbnail.jpg', 'dist/thumbnail.jpg');
+const og = [
+  '<meta property="og:type" content="website">',
+  '<meta property="og:title" content="Chemyth ケミス">',
+  '<meta property="og:description" content="大学受験化学を、工場を組みながら覚えるパズル。">',
+  `<meta property="og:url" content="${site}">`,
+  `<meta property="og:image" content="${site}thumbnail.jpg">`,
+  '<meta property="og:image:width" content="1451">',
+  '<meta property="og:image:height" content="672">',
+  '<meta name="twitter:card" content="summary_large_image">',
+  `<meta name="twitter:image" content="${site}thumbnail.jpg">`,
+].join('\n');
 writeFileSync('dist/index.html', [
   '<!doctype html>',
   '<html lang="ja">',
@@ -21,6 +35,7 @@ writeFileSync('dist/index.html', [
   '<meta charset="utf-8">',
   '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">',
   '<meta name="description" content="大学受験化学を、工場を組みながら覚えるパズル。">',
+  og,
   head + '</head>',
   '<body style="margin:0">',
   body + '</body>',
